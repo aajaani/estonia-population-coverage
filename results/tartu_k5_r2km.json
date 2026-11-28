@@ -1,0 +1,28 @@
+{
+  "input_file": "tartu_k5_r2km_input.npz",
+  "radius_km": 2,
+  "k": 5,
+  "selected": [
+    68,
+    180,
+    183,
+    195,
+    300
+  ],
+  "selected_grid_ids": [
+    "1kmN6471E0657",
+    "1kmN6474E0659",
+    "1kmN6477E0659",
+    "1kmN6472E0662",
+    "1kmN6468E0659"
+  ],
+  "covered_population": 108282,
+  "total_population": 127033,
+  "optimal": true,
+  "solver_status": 0,
+  "solver_message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+  "upper_bound": 108281.99999999987,
+  "solver_gap": 0.0,
+  "coverage_seconds": 0.009320502000264241,
+  "model_and_solver_seconds": 0.040808897001625155
+}

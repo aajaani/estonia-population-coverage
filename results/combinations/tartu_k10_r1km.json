@@ -1,0 +1,42 @@
+{
+  "area": "tartu",
+  "input_file": "tartu_input.npz",
+  "radius_km": 1,
+  "k": 10,
+  "cells": 311,
+  "total_population": 127033,
+  "covered_population": 106620,
+  "coverage_percent": 83.93094707674383,
+  "optimal": true,
+  "upper_bound": 106620.0,
+  "gap_percent": 0.0,
+  "solver_status": 0,
+  "coverage_seconds": 0.0072901780004031025,
+  "model_and_solver_seconds": 0.07213742000021739,
+  "selected": [
+    58,
+    70,
+    117,
+    160,
+    165,
+    178,
+    196,
+    293,
+    299,
+    305
+  ],
+  "selected_grid_ids": [
+    "1kmN6471E0656",
+    "1kmN6473E0657",
+    "1kmN6471E0663",
+    "1kmN6470E0658",
+    "1kmN6475E0658",
+    "1kmN6472E0659",
+    "1kmN6473E0662",
+    "1kmN6474E0660",
+    "1kmN6467E0659",
+    "1kmN6476E0660"
+  ],
+  "solver_message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+  "scipy_version": "1.18.1"
+}

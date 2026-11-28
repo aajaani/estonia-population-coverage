@@ -1,0 +1,28 @@
+{
+  "area": "estonia",
+  "input_file": "estonia_input.npz",
+  "radius_km": 2,
+  "k": 3,
+  "cells": 13722,
+  "total_population": 1369995,
+  "covered_population": 253117,
+  "coverage_percent": 18.475760860441095,
+  "optimal": true,
+  "upper_bound": 253117.0,
+  "gap_percent": 0.0,
+  "solver_status": 0,
+  "coverage_seconds": 5.183735327998875,
+  "model_and_solver_seconds": 28.334003710000616,
+  "selected": [
+    2262,
+    4122,
+    4924
+  ],
+  "selected_grid_ids": [
+    "1kmN6588E0541",
+    "1kmN6585E0537",
+    "1kmN6589E0548"
+  ],
+  "solver_message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+  "scipy_version": "1.18.1"
+}
