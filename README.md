@@ -20,7 +20,7 @@ Open the notebooks from this folder and select this repo's .venv as the Python e
 
 `data_preparation.ipynb` loads the data and saves the arrays in `prepared/`. They're already included, so you can use them directly. `exact_solver.ipynb` finds the optimal solutions.
 
-For your algorithms, load `prepared/tartu_small.npz` or `prepared/estonia.npz`. Both contain coordinates, population and grid_ids. Sites are the populated cell centres, indexed from 0.
+For the algorithms, load `prepared/tartu_small.npz` or `prepared/estonia.npz`. Both contain coordinates, population and grid_ids. Sites are the populated cell centres, indexed from 0.
 
 ```python
 import numpy as np
