@@ -1,6 +1,10 @@
 # Estonia population coverage
 
-Algorithmics project by Aaron, Marten and Richard. We pick k sites and try to cover as many people as possible within a given radius.
+**Algorithmics (MTAT.03.238)** project
+
+Aaron Anders Jaani, Marten Mathias Jaani and Richard Raun 
+
+We pick k sites and try to cover as many people as possible within a given radius.
 
 Data is the 2025 population grid from [Statistics Estonia](https://www.stat.ee/en/find-statistics/spatial-data). The original CSV and shapefile files are included so data prep can be rerun.
 
