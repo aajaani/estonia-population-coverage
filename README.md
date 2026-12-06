@@ -37,4 +37,4 @@ print(score(selected, covers, population))
 
 Use at most k distinct sites. Time your algorithm after building covers.
 
-The exact results are in `results/combinations/summary.csv`, with selected sites in the JSON files. We tested k = 1, 3, 5, 10, 20 and radius = 1, 2, 3, 5 km on both datasets. All 40 cases were proved optimal. Compare using the same dataset, radius and k: `100 * your_score / optimal_score`.
+The exact results are in `results/combinations/summary.csv`, with selected sites in the JSON files. We tested k = 1, 3, 5, 10, 20 on both datasets, plus 50, 100, 200 for Estonia. Radii are 1, 2, 3, 5 km. All 52 cases were proved optimal. Compare using the same dataset, radius and k: `100 * your_score / optimal_score`.
