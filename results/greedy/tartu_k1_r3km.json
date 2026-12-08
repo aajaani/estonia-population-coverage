@@ -1,0 +1,20 @@
+{
+  "area": "tartu",
+  "radius_km": 3,
+  "k": 1,
+  "sites_used": 1,
+  "cells": 311,
+  "total_population": 127033,
+  "covered_population": 88422,
+  "coverage_percent": 69.60553556949769,
+  "coverage_seconds": 0.004456299997400492,
+  "greedy_seconds": 0.001025800003844779,
+  "optimal_population": 88422,
+  "percent_of_optimal": 100.0,
+  "selected": [
+    179
+  ],
+  "selected_grid_ids": [
+    "1kmN6473E0659"
+  ]
+}
