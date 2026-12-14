@@ -7,9 +7,15 @@ Takes a while, so it runs as a script rather than in the notebook:
 Each (radius, k, p) runs in its own process with one HiGHS thread, starting
 from the greedy + local search solution, with a time limit. Writes
 results/expected/estonia_milp.csv, which expected_coverage.ipynb reads.
+
+    python estonia_milp.py --finish
+
+reruns the runs that hit the time limit with no limit, starting from the best
+solution found so far, until they are proved optimal.
 """
 
 import csv
+import sys
 import json
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
@@ -28,7 +34,7 @@ WORKERS = 6
 output = Path("results") / "expected"
 
 
-def solve(radius_km, k, p):
+def solve(radius_km, k, p, time_limit=TIME_LIMIT, best_known=None):
     data = np.load(Path("prepared") / "estonia.npz")
     population = data["population"]
     A = covers_matrix(make_covers(data["coordinates"], radius_km))
@@ -37,8 +43,11 @@ def solve(radius_km, k, p):
     improved, ls_seconds, _ = local_search(A, population, p, greedy)
     start_value = expected_score(improved, A, population, p)
 
+    start = improved
+    if best_known is not None and expected_score(best_known, A, population, p) > start_value:
+        start = best_known
     selected, info, milp_seconds = solve_milp(A, population, p, k,
-                                              time_limit=TIME_LIMIT, start=improved)
+                                              time_limit=time_limit, start=start)
     value = expected_score(selected, A, population, p)
     # The exact recomputed value is what we report. HiGHS's own objective can
     # differ slightly because of its feasibility tolerances.
@@ -63,9 +72,17 @@ if __name__ == "__main__":
     if path.exists():  # resume: keep finished runs
         with open(path) as file:
             rows = list(csv.DictReader(file))
-    done = {(int(r["radius_km"]), int(r["k"]), float(r["p"])) for r in rows}
+    key = lambda r: (int(r["radius_km"]), int(r["k"]), float(r["p"]))
+    finish = "--finish" in sys.argv
+    best_known = {}
+    if finish:  # rerun unproved runs without a time limit
+        best_known = {key(r): json.loads(r["selected"]) for r in rows
+                      if str(r["optimal"]) != "True"}
+        rows = [r for r in rows if key(r) not in best_known]
+    done = {key(r) for r in rows}
     jobs = [(r, k, p) for k in reversed(SITES) for r in RADII for p in PROBABILITIES
             if (r, k, p) not in done]
+    time_limit = None if finish else TIME_LIMIT
 
     def save():
         rows.sort(key=lambda r: (int(r["radius_km"]), int(r["k"]), float(r["p"])))
@@ -75,7 +92,7 @@ if __name__ == "__main__":
             writer.writerows(rows)
 
     with ProcessPoolExecutor(WORKERS) as pool:
-        futures = [pool.submit(solve, *job) for job in jobs]
+        futures = [pool.submit(solve, *job, time_limit, best_known.get(job)) for job in jobs]
         for future in as_completed(futures):
             row = future.result()
             rows.append(row)
