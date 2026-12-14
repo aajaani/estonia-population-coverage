@@ -92,3 +92,59 @@ Local search finds the optimum in 33/80 Tartu runs, against 20/80 for plain gree
 Greedy + local search, k = 200, radius 5 km, p = 0.3. Colour shows the chance that someone in the cell is served. Sites cluster in Tallinn, Tartu, Pärnu and Narva, so that 69% of people have 3 or more sites in reach.
 
 ![Estonia map](results/expected/estonia_k200_r5km_p0.3.png)
+
+## Evolutionary algorithm
+
+A population-based search for the same problem, with p = 0 and with unreliable sites. It is compared with greedy, greedy + local search and the MILP on the same instances: Tartu k = 1–20, Estonia k = 50, 100, 200, r = 1–5 km, p = 0, 0.1, 0.3, 0.5, 3 seeds each.
+
+Code: `evolutionary.py` (the algorithm), `evolutionary.ipynb` (all runs and plots). Results are in `results/evolutionary/`: `*_summary.csv` and the chosen sites in `*_selected.json`; p > 0 runs have `_unreliable` in the name.
+
+```python
+from expected_coverage import covers_matrix
+from evolutionary import evolutionary
+
+A = covers_matrix(make_covers(coordinates, radius_km=2))
+selected, seconds, info = evolutionary(A, population, k=5, budget=500, p=0.3, memetic=True)
+print(info["best_score"])
+```
+
+**Evolutionary algorithm (EA)**: a solution is a set of k distinct sites, fitness is `expected_score`. The population of 40 starts from the greedy solution plus random ones. Each generation keeps the 2 best and fills the rest with children: each parent is the best of 3 random solutions (tournament), crossover (probability 0.8) keeps the sites both parents share and fills up to k from the others, and mutation moves each site with probability 1/k, to a site within the radius 80% of the time and anywhere 20%. The budget is the number of fitness evaluations (5,000). A child identical to a parent reuses its score, and the search stops early after 20 generations that try nothing new.
+
+**EA + local search (memetic)**: the same, but every child is improved by `local_search` before it is scored. Each evaluation costs much more time, so the budget is 500 and the two are compared by seconds.
+
+Without local search, the greedy solution takes over the population and random swaps rarely find the move that helps. Local search gives each child that move, and the population keeps the variety.
+
+Checks: both versions find the optimum on 90 random small instances solved by brute force and all 768 saved solutions were re-scored from the result files.
+
+### Results
+
+% is against the proved optimum for Tartu and HiGHS's upper bound for Estonia, as above. Runtime includes the greedy start.
+
+| | EA | EA + local search |
+|---|---|---|
+| **Tartu** (240 runs: 20 instances, 4 values of p, 3 seeds) | mean 99.84%, worst 97.6%, optimal 135/240, median 0.18 s | mean 99.996%, worst 99.6%, optimal 230/240, median 0.7 s |
+| **Estonia** (144 runs: 12 instances, 4 values of p, 3 seeds) | mean 99.58%, worst 98.1%, median 1.1 s | mean 99.94%, worst 99.4%, 65/144 reach the MILP bound, median 14 s, max 433 s |
+
+EA + local search escapes greedy's worst case (Tartu, r = 1 km, k = 3: 89.3%) and finds the optimum with every seed. On Estonia its worst seed beats greedy + local search on 45 of 48 instances. The plain EA is below greedy + local search on Estonia: it needs local search to scale. With p > 0, local search keeps finding small improvements, so EA + local search gets slower as p grows (median 8.6 s at p = 0, 29 s at p = 0.5), while the MILP gets faster (36 s to 6 s). At p = 0.3 and 0.5 the MILP is both exact and faster on Estonia.
+
+![Runtime vs quality](results/evolutionary/runtime_vs_quality.png)
+
+![Quality by p](results/evolutionary/quality_by_p.png)
+
+### Greedy's trap
+
+![Greedy trap](results/evolutionary/tartu_k3_r1km_greedy_trap.png)
+
+### Quality over time
+
+![Convergence](results/evolutionary/estonia_k100_r2km_convergence.png)
+
+### Estonia maps
+
+k = 200, radius 5 km, p = 0. EA + local search moves 87 of greedy's 200 sites, mostly over short distances, and covers 6,547 more people.
+
+![Estonia map vs greedy](results/evolutionary/estonia_k200_r5km_vs_greedy.png)
+
+The same k and radius with p = 0.3, the instance of the greedy + local search map in the unreliable-sites section. Colour shows the chance that someone in the cell is served. EA + local search differs from greedy + local search in 46 of 200 sites, almost all inside cities, where overlapping sites matter when p > 0, and serves 864 more people on average.
+
+![Estonia map vs greedy, p = 0.3](results/evolutionary/estonia_k200_r5km_p0.3_vs_greedy.png)
