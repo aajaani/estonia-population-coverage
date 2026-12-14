@@ -49,8 +49,6 @@ This is the maximum expected covering model (MEXCLP), with at most one site per 
 
 Code: `expected_coverage.py` (greedy, swap local search, MILP), `expected_coverage.ipynb` (all runs and plots), `estonia_milp.py` (Estonia MILP, run separately: up to 300 s per instance, 6 in parallel; `--finish` reruns the unproved ones with no time limit). Results are in `results/expected/`: `*_summary.csv`, the chosen sites in `*_selected.json`, and `estonia_milp.csv`.
 
-Evolutionary algorithm: `evolutionary.py` and `evolutionary.ipynb`, results in `results/evolutionary/`. The notebook loads the saved runs by default (`RERUN = False`, a few minutes). Set `RERUN = True` to run them again (about 80 minutes).
-
 ```python
 from expected_coverage import covers_matrix, expected_score, solve_greedy, local_search, solve_milp
 
@@ -78,7 +76,7 @@ Each extra site is worth p times the previous one. So with p > 0 a second site o
 
 **Evolutionary (EA)**: keeps a population of 40 solutions (sets of k sites). Each generation keeps the 2 best and fills the rest with children. Two parents are each chosen as the best of 3 random members. The child keeps the sites both parents share and fills up to k from the rest. Then each site is swapped with probability 1/k, usually for a nearby site and sometimes for a random one. The first population is greedy's solution plus random sets. The budget is 5,000 fitness evaluations.
 
-**EA + local search (memetic)**: the same, but every child is improved with the swap local search before it is scored, so the population consists of local optima. Each evaluation costs more, so the budget is 500. It gets out of traps that stop greedy and local search: on the worst Tartu case (r = 1 km, k = 3) it finds the optimum the other two miss.
+**EA + local search (memetic)**: the same, but every child is improved with the swap local search before it is scored, so the population consists of local optima. Each evaluation costs more, so the budget is 500. It gets out of traps that stop greedy and local search: on the worst Tartu case (r = 1 km, k = 3) it finds the optimum the other two miss. Details in [Evolutionary algorithm](#evolutionary-algorithm).
 
 MILP details: x[j] opens site j. y[i, l] means "cell i has at least l open sites covering it", with weight `population[i] * (1 - p) * p ** (l - 1)`. Constraints: `sum(x) <= k` and `sum_l y[i, l] <= sum(x[j] covering i)`. The weights fall with l, so the optimum fills levels in order and y doesn't need to be integer. Solved with HiGHS (bundled with scipy) on **one thread**. With the default threads, HiGHS 1.8 waits at the end for a background "analytic centre" step. On Estonia that wait took more than 25 minutes for a model that was solved in 6 seconds, and it ignored the time limit. `scipy.optimize.milp` can't change the thread count, so `solve_milp` calls HiGHS directly.
 
@@ -105,7 +103,7 @@ Every instance has a proven optimum, so all % are of the true optimum. The EA ru
 | Greedy | 99.47% | 97.8% | 0/48 | 8 ms |
 | Greedy + local search | 99.69% | 98.1% | 3/48 | 34 ms |
 | EA | 99.59% | 98.1% | 0/144 | 1.1 s |
-| EA + local search | 99.95% | 99.4% | 67/144 | 14 s (max 7 min) |
+| EA + local search | 99.94% | 99.4% | 67/144 | 14 s (max 7 min) |
 | MILP | 100% | 100% | 48/48 | 27 s (max 3.3 h) |
 
 On Estonia, plain EA only just beats greedy: it starts from greedy and its random swaps rarely improve a 200-site solution within the budget. EA + local search is the best heuristic, and with p = 0.5 it finds the optimum in 35 of 36 runs. On Tartu, EA + local search is close to the MILP in both quality and time.
@@ -116,17 +114,7 @@ The worst Tartu case for greedy (r = 1 km, k = 3, p = 0, 89.3%) is a local optim
 
 ![Estonia runtime vs optimum](results/expected/estonia_runtime_vs_optimum.png)
 
-All five methods, p = 0 (dot: median time and mean %, bars: range and worst run):
-
-![Runtime vs quality, all methods](results/evolutionary/runtime_vs_quality.png)
-
-Best solution so far over time, Estonia r = 2 km, k = 100:
-
-![EA convergence](results/evolutionary/estonia_k100_r2km_convergence.png)
-
-The greedy trap: on Tartu, r = 1 km, k = 3, greedy's first site blocks the best pair, and the EA finds it:
-
-![Greedy trap](results/evolutionary/tartu_k3_r1km_greedy_trap.png)
+The evolutionary algorithm's plots are in the [Evolutionary algorithm](#evolutionary-algorithm) section.
 
 ### Effect of p
 
@@ -134,14 +122,71 @@ The greedy trap: on Tartu, r = 1 km, k = 3, greedy's first site blocks the best 
 
 ![Estonia greedy + local search](results/expected/estonia_results.png)
 
-All methods by p (solid: mean, dashed: worst):
-
-![Quality by p](results/evolutionary/quality_by_p.png)
-
 ### Estonia map
 
 k = 200, radius 5 km, p = 0.3. Colour shows the chance that someone in the cell is served. Sites cluster in Tallinn, Tartu, Pärnu and Narva, so that 69% of people have 3 or more sites in reach. Greedy + local search (85.8% expected served) and EA + local search (85.9%) share 154 of their 200 sites. The other 46 differ mostly by small shifts inside the cities.
 
 ![Estonia map, greedy + local search vs EA](results/evolutionary/estonia_k200_r5km_p0.3_vs_greedy.png)
 
-Greedy + local search alone: [map](results/expected/estonia_k200_r5km_p0.3.png). p = 0, greedy vs EA + local search: [map](results/evolutionary/estonia_k200_r5km_vs_greedy.png).
+Greedy + local search alone: [map](results/expected/estonia_k200_r5km_p0.3.png).
+
+## Evolutionary algorithm
+
+A population-based search for the same problem, with p = 0 and with unreliable sites. It is compared with greedy, greedy + local search and the MILP on the same instances: Tartu k = 1–20, Estonia k = 50, 100, 200, r = 1–5 km, p = 0, 0.1, 0.3, 0.5, 3 seeds each.
+
+Code: `evolutionary.py` (the algorithm), `evolutionary.ipynb` (all runs and plots). Results are in `results/evolutionary/`: `*_summary.csv` and the chosen sites in `*_selected.json`; p > 0 runs have `_unreliable` in the name. The notebook loads the saved runs by default (`RERUN = False`, a few minutes); set `RERUN = True` to run them again (about 80 minutes).
+
+```python
+from expected_coverage import covers_matrix
+from evolutionary import evolutionary
+
+A = covers_matrix(make_covers(coordinates, radius_km=2))
+selected, seconds, info = evolutionary(A, population, k=5, budget=500, p=0.3, memetic=True)
+print(info["best_score"])
+```
+
+**Evolutionary algorithm (EA)**: a solution is a set of k distinct sites, fitness is `expected_score`. The population of 40 starts from the greedy solution plus random ones. Each generation keeps the 2 best and fills the rest with children: each parent is the best of 3 random solutions (tournament), crossover (probability 0.8) keeps the sites both parents share and fills up to k from the others, and mutation moves each site with probability 1/k, to a site within the radius 80% of the time and anywhere 20%. The budget is the number of fitness evaluations (5,000). A child identical to a parent reuses its score, and the search stops early after 20 generations that try nothing new.
+
+**EA + local search (memetic)**: the same, but every child is improved by `local_search` before it is scored. Each evaluation costs much more time, so the budget is 500 and the two are compared by seconds.
+
+Without local search, the greedy solution takes over the population and random swaps rarely find the move that helps. Local search gives each child that move, and the population keeps the variety.
+
+Checks: both versions find the optimum on 90 random small instances solved by brute force and all 768 saved solutions were re-scored from the result files.
+
+### Results
+
+The numbers are in the tables under "Runtime vs % of optimum" above, against the proved optimum for every instance. Runtime includes the greedy start.
+
+EA + local search escapes greedy's worst case (Tartu, r = 1 km, k = 3: 89.3%) and finds the optimum with every seed. On Estonia it reaches the optimum in 67 of 144 runs, and its worst seed beats greedy + local search on 45 of 48 instances. The plain EA is below greedy + local search on Estonia: it needs local search to scale. With p > 0, local search keeps finding small improvements, so EA + local search gets slower as p grows (median 8.6 s at p = 0, 29 s at p = 0.5), while the MILP gets faster (36 s to 6 s). At p = 0.5 the MILP is both exact and faster on Estonia.
+
+All methods, p = 0 (dot: median time and mean %, bars: range and worst run):
+
+![Runtime vs quality](results/evolutionary/runtime_vs_quality.png)
+
+All methods on Estonia, all p (the poster's figure; "Evolutionary" is EA + local search):
+
+![Estonia runtime vs optimum, all methods](results/evolutionary/estonia_runtime_vs_optimum_all.png)
+
+All methods by p (solid: mean, dashed: worst):
+
+![Quality by p](results/evolutionary/quality_by_p.png)
+
+### Greedy's trap
+
+On Tartu, r = 1 km, k = 3, greedy's first site blocks the best pair, and the EA finds it:
+
+![Greedy trap](results/evolutionary/tartu_k3_r1km_greedy_trap.png)
+
+### Quality over time
+
+Best solution so far over time, Estonia r = 2 km, k = 100:
+
+![Convergence](results/evolutionary/estonia_k100_r2km_convergence.png)
+
+### Estonia maps
+
+k = 200, radius 5 km, p = 0. EA + local search moves 87 of greedy's 200 sites, mostly over short distances, and covers 6,547 more people.
+
+![Estonia map vs greedy](results/evolutionary/estonia_k200_r5km_vs_greedy.png)
+
+The p = 0.3 map of the same instance is under "Estonia map" above: EA + local search differs from greedy + local search in 46 of 200 sites, almost all inside cities, where overlapping sites matter when p > 0, and serves 864 more people on average.
