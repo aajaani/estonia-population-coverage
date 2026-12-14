@@ -2,7 +2,7 @@
 
 **Algorithmics (MTAT.03.238)** project
 
-Aaron Anders Jaani, Marten Mathias Jaani and Richard Raun 
+Aaron Anders Jaani, Marten Mathias Jaani and Richard Mario Raun 
 
 We pick k sites and try to cover as many people as possible within a given radius.
 
